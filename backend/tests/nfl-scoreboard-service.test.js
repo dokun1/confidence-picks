@@ -10,9 +10,10 @@ import { buildScoreboard, buildWeekPickGrid } from '../src/services/NflScoreboar
 const HOME = { id: '1', abbreviation: 'SF' };
 const AWAY = { id: '2', abbreviation: 'LAR' };
 
-function stubQueries({ users, picks }) {
+function stubQueries({ users, picks, weekStats = [] }) {
   mock.method(pool, 'query', async (sql) => {
     if (sql.includes('group_memberships')) return { rows: users };
+    if (sql.includes('GROUP BY week')) return { rows: weekStats };
     return { rows: picks };
   });
 }
@@ -105,12 +106,18 @@ describe('buildScoreboard', () => {
 
     const board = await buildScoreboard(7, 2026, 2);
 
-    assert.deepStrictEqual(Object.keys(board).sort(), ['season', 'seasonType', 'users', 'weeks']);
+    assert.deepStrictEqual(Object.keys(board).sort(), ['clinchedUserId', 'season', 'seasonType', 'users', 'weeks']);
     assert.strictEqual(board.season, 2026);
     assert.strictEqual(board.seasonType, 2);
     assert.deepStrictEqual(Object.keys(board.users[0]).sort(), [
+      'ceiling',
+      'clinched',
+      'eliminated',
+      'floor',
+      'magicNumber',
       'name',
       'pictureUrl',
+      'rank',
       'totalPoints',
       'userId',
       'weekly',

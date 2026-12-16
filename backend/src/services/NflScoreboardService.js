@@ -1,4 +1,5 @@
 import pool from '../config/database.js';
+import { computeClinch, remainingPoints } from './ClinchService.js';
 
 // Extracted verbatim from the GET /:identifier/scoreboard route closure, which
 // was the only place NFL standings existed -- dependent on req/res and so
@@ -92,7 +93,21 @@ export async function buildScoreboard(groupId, season, seasonType) {
   }
 
   const result = [...userMap.values()].sort((a, b) => b.totalPoints - a.totalPoints);
-  return { season, seasonType, weeks, users: result };
+
+  // Clinch math: per-week game counts tell us how much each total can still move.
+  const { rows: weekStats } = await pool.query(
+    `SELECT week, COUNT(*)::int AS games, COUNT(*) FILTER (WHERE status='FINAL')::int AS done
+     FROM games WHERE season=$1 AND season_type=$2 AND league='nfl' GROUP BY week`,
+    [season, seasonType]
+  );
+  const remainingByUser = {};
+  for (const u of result) {
+    remainingByUser[u.userId] = remainingPoints(weekStats, pickRows.filter((r) => r.user_id === u.userId));
+  }
+  const { byUser, clinchedUserId } = computeClinch(result, remainingByUser);
+  for (const u of result) Object.assign(u, byUser[u.userId]);
+
+  return { season, seasonType, weeks, users: result, clinchedUserId };
 }
 
 /**

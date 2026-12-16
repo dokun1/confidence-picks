@@ -540,6 +540,38 @@ shim on upgrade). Node 20 here vs Vercel's 24: `admin`'s test script uses `tsx`
 and an explicit file list. Vercel's "skip when root dir unchanged" is on, so
 backend/frontend-only pushes don't rebuild the admin site.
 
+## Feature: season clinch + payout reminder (2026-12)
+
+NFL pools only. `backend/src/services/ClinchService.js` is pure math attached
+to `buildScoreboard`: each member's season total can still move by their
+`remaining` (per unfinished week, that week's N(N+1)/2 minus confidence already
+spent on FINAL games; weeks not yet in `games` default to 16 games, which can
+only *delay* a clinch). The leader has clinched when floor > every other
+ceiling (strict, so a tie never clinches); `magicNumber` is the combined swing
+still needed. The scoreboard response gains per-user `rank`, `magicNumber`,
+`clinched`, `eliminated` and a top-level `clinchedUserId` -- additive, so
+`get_standings` over MCP carries them with no schema change. No new columns.
+
+`LeaderboardTab` shows "N pts from clinching" under the leader, a 🏆 and a
+success Banner once clinched, and (admin + `duesEnabled` only) a warning Banner
+sizing the pot from `paidMemberCount` × `duesAmountCents` plus `duesPayoutNotes`.
+Nothing is persisted: a late score correction can un-clinch, and the banners
+simply follow the live scoreboard.
+
+**Local UX check:** `backend/scripts/seedClinchDev.js --admin=<your dev login
+email> --scenario=close|clinched|tied` seeds a `clinch-seed-group` in season
+**2020** (so no real week's slate is touched); `--clean` removes it. Pick the
+2020 season in the Leaderboard dropdown. The dev DB's user row for David is the
+Gmail address, not the session email.
+
+**Test seams:** `nfl-scoreboard-service.test.js`'s pool stub must answer the
+`GROUP BY week` games query (`weekStats`) or the picks rows leak into it.
+
+### Open follow-ups (not yet done)
+- Confetti, a "mark paid out" action with a persisted `payout_completed_at`,
+  and a `payout_reminder` email through the existing `email_sends` ledger.
+- "Clinched a share" wording for an exact tie.
+
 ## Commands
 
 ```bash

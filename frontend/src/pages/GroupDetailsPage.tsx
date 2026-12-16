@@ -542,7 +542,12 @@ export default function GroupDetailsPage() {
           (isWorldCup ? (
             <WorldCupLeaderboardTab identifier={identifier} knockoutOnly={group?.knockoutOnly ?? false} />
           ) : (
-            <LeaderboardTab identifier={identifier} />
+            <LeaderboardTab
+              identifier={identifier}
+              group={group}
+              isOwner={isOwner}
+              paidMemberCount={members.filter((m) => m.duesPaidAt !== null).length}
+            />
           ))}
         {activeTab === 'picks' &&
           (isWorldCup ? (
