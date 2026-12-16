@@ -149,4 +149,16 @@ describe('LeaderboardTab', () => {
     expect(await screen.findByText(/Alice has clinched/)).toBeInTheDocument();
     expect(screen.queryByText(/Time to pay out/)).not.toBeInTheDocument();
   });
+
+  it('explains the countdown with the real floor and ceiling when the info button is clicked', async () => {
+    const board = scoreboard();
+    board.users[1] = { ...board.users[1], rank: 1, magicNumber: 33, clinched: false, floor: 764 };
+    board.users[0] = { ...board.users[0], rank: 2, ceiling: 796 };
+    mockGetScoreboard.mockResolvedValue(board);
+    render(<LeaderboardTab identifier={identifier} />);
+    await screen.findByText('33 pts from clinching');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    screen.getByRole('button', { name: 'How clinching works' }).click();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Alice no lower than 764 and Bob as high as 796');
+  });
 });
