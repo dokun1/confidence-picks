@@ -3,8 +3,11 @@ import Avatar from '../../designsystem/components/Avatar';
 import Button from '../../designsystem/components/Button';
 import Spinner from '../../designsystem/components/Spinner';
 import EmptyState from '../../designsystem/components/EmptyState';
+import Banner from '../../designsystem/components/Banner';
 import { getScoreboard } from '../../lib/picksService.js';
 import type { ScoreboardUser } from '../../lib/picksService';
+import type { GroupDetail } from '../../lib/groupsService';
+import { formatCents } from '../../lib/paymentLinks';
 import { useSeasonOptions } from './useSeasonOptions';
 
 // Regular season; mirrors PicksTab's constant.
@@ -13,6 +16,12 @@ const SEASON_TYPE = 2;
 export interface LeaderboardTabProps {
   /** Group identifier, used to fetch the scoreboard for the selected season. */
   identifier: string;
+  /** Group payload, for the clinch celebration and the admin payout reminder. */
+  group?: GroupDetail;
+  /** Viewer is the group admin: shows the payout reminder once clinched. */
+  isOwner?: boolean;
+  /** Members marked paid, so the payout reminder can size the pot. */
+  paidMemberCount?: number;
 }
 
 /**
@@ -23,7 +32,7 @@ export interface LeaderboardTabProps {
  * scoreboard for the selected season, and renders the ranked standings plus a
  * per-week points breakdown.
  */
-export default function LeaderboardTab({ identifier }: LeaderboardTabProps) {
+export default function LeaderboardTab({ identifier, group, isOwner = false, paidMemberCount = 0 }: LeaderboardTabProps) {
   const { options, season, setSeason, resolved } = useSeasonOptions(identifier);
   const [users, setUsers] = useState<ScoreboardUser[]>([]);
   const [weeks, setWeeks] = useState<number[]>([]);
@@ -52,6 +61,10 @@ export default function LeaderboardTab({ identifier }: LeaderboardTabProps) {
     load();
   }, [load]);
 
+  const winner = users.find((u) => u.clinched);
+  const leader = users[0];
+  const potCents = group?.duesAmountCents != null ? group.duesAmountCents * paidMemberCount : null;
+
   if (!resolved || (loading && users.length === 0 && !error)) {
     return (
       <div className="py-lg">
@@ -62,6 +75,19 @@ export default function LeaderboardTab({ identifier }: LeaderboardTabProps) {
 
   return (
     <div className="space-y-md">
+      {winner && (
+        <Banner variant="success">
+          🏆 {winner.name} has clinched {group?.name ?? 'the pool'} for {season}! 🎉
+        </Banner>
+      )}
+      {winner && isOwner && group?.duesEnabled && (
+        <Banner variant="warning">
+          Time to pay out {winner.name}.
+          {potCents != null ? ` Pot: ${paidMemberCount} paid × ${formatCents(group.duesAmountCents)} = ${formatCents(potCents)}.` : ''}
+          {group.duesPayoutNotes ? ` Payout notes: ${group.duesPayoutNotes}` : ''}
+        </Banner>
+      )}
+
       {/* Season selector + refresh */}
       <div className="flex flex-wrap items-center gap-sm">
         <select
@@ -105,10 +131,20 @@ export default function LeaderboardTab({ identifier }: LeaderboardTabProps) {
             {users.map((u, i) => (
               <li key={u.userId} className="flex items-center gap-sm px-md py-sm">
                 <div className="w-6 text-right pr-1 text-sm font-medium tabular-nums text-content">
-                  {i + 1}
+                  {u.rank ?? i + 1}
                 </div>
                 <Avatar name={u.name} pictureUrl={u.pictureUrl ?? ''} variant="md" />
-                <div className="flex-1 truncate text-sm text-content">{u.name}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="truncate text-sm text-content">
+                    {u.name}
+                    {u.clinched && <span className="ml-xs" title="Clinched">🏆</span>}
+                  </div>
+                  {u === leader && !u.clinched && u.magicNumber != null && (
+                    <div className="text-xs text-secondary-500 dark:text-secondary-400">
+                      {u.magicNumber} pts from clinching
+                    </div>
+                  )}
+                </div>
                 <div className="text-sm font-semibold tabular-nums text-content">
                   {u.totalPoints}
                 </div>

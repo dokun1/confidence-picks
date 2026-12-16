@@ -125,6 +125,11 @@ export interface ScoreboardUser {
   pictureUrl: string | null;
   weekly: ScoreboardWeekly[];
   totalPoints: number;
+  /** Clinch math (ties share a rank; `magicNumber` is combined swing still needed). */
+  rank?: number;
+  magicNumber?: number;
+  clinched?: boolean;
+  eliminated?: boolean;
 }
 
 /** Response shape of GET /:identifier/scoreboard. */
@@ -133,6 +138,8 @@ export interface ScoreboardResponse {
   seasonType: number;
   weeks: number[];
   users: ScoreboardUser[];
+  /** Member who has mathematically won the season, when one has. */
+  clinchedUserId?: number | null;
 }
 
 /** Fetch the per-member weekly/total points for a season. */

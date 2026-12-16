@@ -121,4 +121,32 @@ describe('LeaderboardTab', () => {
     render(<LeaderboardTab identifier={identifier} />);
     expect(await screen.findByText('Failed to load scoreboard')).toBeInTheDocument();
   });
+
+  it('shows the countdown under the leader, and the clinch + payout banners once clinched', async () => {
+    const board = scoreboard();
+    board.users[1] = { ...board.users[1], rank: 1, magicNumber: 33, clinched: false };
+    mockGetScoreboard.mockResolvedValue(board);
+    const group = { duesEnabled: true, duesAmountCents: 2000, duesPayoutNotes: 'Winner takes all.', name: 'Sunday Squad' } as never;
+
+    const { unmount } = render(<LeaderboardTab identifier={identifier} group={group} isOwner paidMemberCount={3} />);
+    expect(await screen.findByText('33 pts from clinching')).toBeInTheDocument();
+    expect(screen.queryByText(/has clinched/)).not.toBeInTheDocument();
+    unmount();
+
+    board.users[1] = { ...board.users[1], magicNumber: 0, clinched: true };
+    board.clinchedUserId = 1;
+    mockGetScoreboard.mockResolvedValue(board);
+    render(<LeaderboardTab identifier={identifier} group={group} isOwner paidMemberCount={3} />);
+    expect(await screen.findByText(/Alice has clinched Sunday Squad/)).toBeInTheDocument();
+    expect(screen.getByText(/Time to pay out Alice\. Pot: 3 paid × \$20\.00 = \$60\.00\. Payout notes: Winner takes all\./)).toBeInTheDocument();
+  });
+
+  it('hides the payout reminder from non-admins', async () => {
+    const board = scoreboard();
+    board.users[1] = { ...board.users[1], rank: 1, magicNumber: 0, clinched: true };
+    mockGetScoreboard.mockResolvedValue(board);
+    render(<LeaderboardTab identifier={identifier} group={{ duesEnabled: true, name: 'Sunday Squad' } as never} isOwner={false} />);
+    expect(await screen.findByText(/Alice has clinched/)).toBeInTheDocument();
+    expect(screen.queryByText(/Time to pay out/)).not.toBeInTheDocument();
+  });
 });
