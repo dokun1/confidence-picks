@@ -38,6 +38,7 @@ export default function LeaderboardTab({ identifier, group, isOwner = false, pai
   const [weeks, setWeeks] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [clinchHelpOpen, setClinchHelpOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (season == null) return;
@@ -63,6 +64,7 @@ export default function LeaderboardTab({ identifier, group, isOwner = false, pai
 
   const winner = users.find((u) => u.clinched);
   const leader = users[0];
+  const runnerUp = users[1];
   const potCents = group?.duesAmountCents != null ? group.duesAmountCents * paidMemberCount : null;
 
   if (!resolved || (loading && users.length === 0 && !error)) {
@@ -140,8 +142,43 @@ export default function LeaderboardTab({ identifier, group, isOwner = false, pai
                     {u.clinched && <span className="ml-xs" title="Clinched">🏆</span>}
                   </div>
                   {u === leader && !u.clinched && u.magicNumber != null && (
-                    <div className="text-xs text-secondary-500 dark:text-secondary-400">
-                      {u.magicNumber} pts from clinching
+                    <div className="relative flex items-center gap-xs text-xs text-secondary-500 dark:text-secondary-400">
+                      <span>{u.magicNumber} pts from clinching</span>
+                      <button
+                        type="button"
+                        aria-label="How clinching works"
+                        aria-expanded={clinchHelpOpen}
+                        className="flex items-center justify-center rounded-full w-5 h-5 hover:text-content hover:bg-surface transition-colors"
+                        onClick={() => setClinchHelpOpen((o) => !o)}
+                      >
+                        ℹ️
+                      </button>
+                      {clinchHelpOpen && runnerUp && (
+                        <div
+                          role="tooltip"
+                          className="absolute top-full left-0 mt-xs z-30 w-80 rounded-md border border-border bg-neutral-0 dark:bg-secondary-800 p-sm shadow-lg text-sm text-content"
+                        >
+                          <p className="font-semibold text-secondary-900 dark:text-neutral-0 mb-xxs">
+                            How clinching works
+                          </p>
+                          <p className="text-content-muted">
+                            A clinch is a guarantee, so it assumes the worst: {u.name} gets every
+                            remaining pick wrong and {runnerUp.name} gets every one right. That puts{' '}
+                            {u.name} no lower than {u.floor} and {runnerUp.name} as high as{' '}
+                            {runnerUp.ceiling}. The title is locked once that floor passes that
+                            ceiling. Every point {u.name} gains or {runnerUp.name} drops closes the gap.
+                            Because a wrong pick costs its confidence, a week can swing a lot, so most
+                            pools can only clinch in the final week.
+                          </p>
+                          <button
+                            type="button"
+                            className="mt-xs text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+                            onClick={() => setClinchHelpOpen(false)}
+                          >
+                            Got it
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

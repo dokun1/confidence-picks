@@ -128,6 +128,9 @@ export interface ScoreboardUser {
   /** Clinch math (ties share a rank; `magicNumber` is combined swing still needed). */
   rank?: number;
   magicNumber?: number;
+  /** Season total if every remaining pick lost / won. */
+  floor?: number;
+  ceiling?: number;
   clinched?: boolean;
   eliminated?: boolean;
 }
